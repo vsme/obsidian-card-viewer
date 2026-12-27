@@ -10,6 +10,9 @@ export interface CardData {
   overview?: string;
   poster?: string;
   author?: string;
+  publisher?: string;
+  isbn?: string;
+  pages?: number;
   album?: string;
   duration?: number;
   url?: string;

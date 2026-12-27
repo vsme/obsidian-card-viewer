@@ -179,6 +179,9 @@ export class CardRendererImpl implements CardRenderer {
       }
     } else if (card.type === "book") {
       this.addDetail(detailsEl, "作者", card.author);
+      if (card.pages) this.addDetail(detailsEl, "页数", `${card.pages}页`);
+      this.addDetail(detailsEl, "出版社", card.publisher);
+      this.addDetail(detailsEl, "ISBN", card.isbn);
     } else {
       this.addDetail(detailsEl, "地区", card.region);
       if (card.runtime)
