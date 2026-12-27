@@ -1,5 +1,11 @@
 import { App, MarkdownPostProcessorContext, setIcon, Keymap } from "obsidian";
-import { CardData, CardRenderer, CardViewerSettings } from "../types";
+import {
+  CardData,
+  CardFieldKey,
+  CardRenderer,
+  CardType,
+  CardViewerSettings,
+} from "../types";
 import { cardParser } from "../parsers/cardParser";
 import {
   createImagePathProcessor,
@@ -125,7 +131,7 @@ export class CardRendererImpl implements CardRenderer {
   }
 
   private renderRating(infoSection: HTMLElement, card: CardData): void {
-    if (card.rating) {
+    if (card.rating && this.isFieldVisible(card, "rating")) {
       const metaEl = infoSection.createEl("div", { cls: "card-viewer-meta" });
       const ratingEl = metaEl.createEl("div", {
         cls: "card-viewer-rating",
@@ -162,13 +168,19 @@ export class CardRendererImpl implements CardRenderer {
     });
 
     // 添加发行日期到详细信息中
-    this.addDetail(detailsEl, "日期", card.release_date);
+    if (this.isFieldVisible(card, "release_date")) {
+      this.addDetail(detailsEl, "日期", card.release_date);
+    }
 
     if (card.type === "music") {
-      this.addDetail(detailsEl, "作者", card.author);
-      this.addDetail(detailsEl, "专辑", card.album);
+      if (this.isFieldVisible(card, "author")) {
+        this.addDetail(detailsEl, "作者", card.author);
+      }
+      if (this.isFieldVisible(card, "album")) {
+        this.addDetail(detailsEl, "专辑", card.album);
+      }
       // 将秒钟转换为分钟:秒钟格式
-      if (card.duration) {
+      if (card.duration && this.isFieldVisible(card, "duration")) {
         const minutes = Math.floor(card.duration / 60);
         const seconds = card.duration % 60;
         this.addDetail(
@@ -178,13 +190,23 @@ export class CardRendererImpl implements CardRenderer {
         );
       }
     } else if (card.type === "book") {
-      this.addDetail(detailsEl, "作者", card.author);
-      if (card.pages) this.addDetail(detailsEl, "页数", `${card.pages}页`);
-      this.addDetail(detailsEl, "出版社", card.publisher);
-      this.addDetail(detailsEl, "ISBN", card.isbn);
+      if (this.isFieldVisible(card, "author")) {
+        this.addDetail(detailsEl, "作者", card.author);
+      }
+      if (card.pages && this.isFieldVisible(card, "pages")) {
+        this.addDetail(detailsEl, "页数", `${card.pages}页`);
+      }
+      if (this.isFieldVisible(card, "publisher")) {
+        this.addDetail(detailsEl, "出版社", card.publisher);
+      }
+      if (this.isFieldVisible(card, "isbn")) {
+        this.addDetail(detailsEl, "ISBN", card.isbn);
+      }
     } else {
-      this.addDetail(detailsEl, "地区", card.region);
-      if (card.runtime)
+      if (this.isFieldVisible(card, "region")) {
+        this.addDetail(detailsEl, "地区", card.region);
+      }
+      if (card.runtime && this.isFieldVisible(card, "runtime"))
         this.addDetail(detailsEl, "时长", `${card.runtime}分钟`);
     }
   }
@@ -241,10 +263,12 @@ export class CardRendererImpl implements CardRenderer {
     if (!detailsEl) return;
 
     // 其他详细信息
-    this.addDetail(detailsEl, "类型", card.genres, "genres");
+    if (this.isFieldVisible(card, "genres")) {
+      this.addDetail(detailsEl, "类型", card.genres, "genres");
+    }
 
     // 简介（不显示标题）
-    if (card.overview) {
+    if (card.overview && this.isFieldVisible(card, "overview")) {
       const overviewEl = detailsEl.createEl("div", {
         cls: "card-viewer-overview",
       });
@@ -253,6 +277,16 @@ export class CardRendererImpl implements CardRenderer {
         cls: "card-viewer-overview-text",
       });
     }
+  }
+
+  /**
+   * 判断字段在当前卡片类型下是否允许显示。
+   * 未配置（旧版 data.json / 新字段）一律视为显示，保证向后兼容。
+   */
+  private isFieldVisible(card: CardData, field: CardFieldKey): boolean {
+    const config = this.getSettings().cardFields?.[card.type as CardType];
+    const value = config?.[field];
+    return value === undefined ? true : value;
   }
 
   private addDetail(

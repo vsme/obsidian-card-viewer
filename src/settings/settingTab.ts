@@ -1,5 +1,13 @@
 import { App, Modal, Notice, PluginSettingTab, Setting } from "obsidian";
-import { CardViewerSettings } from '../types';
+import {
+  CARD_FIELD_LABELS,
+  CARD_TYPE_FIELDS,
+  CARD_TYPE_LABELS,
+  CARD_TYPE_ORDER,
+  CardFieldKey,
+  CardType,
+  CardViewerSettings,
+} from '../types';
 import type CardViewerPlugin from '../main';
 
 // 确认对话框Modal类
@@ -166,6 +174,79 @@ export class CardViewerSettingTab extends PluginSettingTab {
           })
         );
     }
+    // ── 卡片字段显示 ──────────────────────────────────
+    containerEl.createEl('h2', { text: '卡片字段显示' });
+    containerEl.createEl('p', {
+      cls: 'card-viewer-settings-desc',
+      text: '勾选每种卡片类型要显示的字段；取消勾选的字段不会渲染（不占行、不留空白）。改动后点最下面的「重启插件」，或重开笔记才能生效。',
+    });
+
+    CARD_TYPE_ORDER.forEach((type) => {
+      const typeWrap = containerEl.createEl('div', { cls: 'card-viewer-settings-group' });
+      typeWrap.createEl('h3', { text: CARD_TYPE_LABELS[type] });
+
+      CARD_TYPE_FIELDS[type].forEach((field) => {
+        new Setting(typeWrap)
+          .setName(CARD_FIELD_LABELS[field])
+          .addToggle((toggle) =>
+            toggle
+              .setValue(this.getFieldValue(type, field))
+              .onChange(async (value) => {
+                this.setFieldValue(type, field, value);
+                await this.plugin.saveSettings();
+              })
+          );
+      });
+
+      new Setting(typeWrap)
+        .setName('批量操作')
+        .setDesc('一键开启或关闭该类型的全部字段')
+        .addButton((btn) =>
+          btn.setButtonText('全选').onClick(async () => {
+            CARD_TYPE_FIELDS[type].forEach((f) => this.setFieldValue(type, f, true));
+            await this.plugin.saveSettings();
+            this.display();
+          })
+        )
+        .addButton((btn) =>
+          btn.setButtonText('全不选').onClick(async () => {
+            CARD_TYPE_FIELDS[type].forEach((f) => this.setFieldValue(type, f, false));
+            await this.plugin.saveSettings();
+            this.display();
+          })
+        );
+    });
+
+    new Setting(containerEl)
+      .setName('让字段设置立即生效')
+      .setDesc('字段改动不会重绘已打开的笔记，点右侧按钮重启插件即可立即生效。')
+      .addButton((btn) =>
+        btn
+          .setButtonText('重启插件')
+          .setCta()
+          .onClick(async () => {
+            await this.plugin.saveSettings();
+            await this.restartPlugin();
+          })
+      );
+  }
+
+  // 读取某个字段的显示开关（未设置视为显示）
+  private getFieldValue(type: CardType, field: CardFieldKey): boolean {
+    const value = this.plugin.settings.cardFields?.[type]?.[field];
+    return value === undefined ? true : value;
+  }
+
+  // 写入某个字段的显示开关
+  private setFieldValue(type: CardType, field: CardFieldKey, value: boolean): void {
+    if (!this.plugin.settings.cardFields) {
+      this.plugin.settings.cardFields = { movie: {}, tv: {}, book: {}, music: {} };
+    }
+    const typeSettings = this.plugin.settings.cardFields;
+    if (!typeSettings[type]) {
+      typeSettings[type] = {};
+    }
+    typeSettings[type][field] = value;
   }
 
   // 显示确认对话框

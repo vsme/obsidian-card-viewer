@@ -432,12 +432,42 @@ export default class CardViewerPlugin extends Plugin {
   }
 
   /**
+   * 合并已保存设置与默认值。
+   * cardFields 是嵌套结构，浅合并会丢失新增的卡片类型，所以逐层补齐。
+   */
+  private mergeSettings(loadedData: unknown): CardViewerSettings {
+    const data = (loadedData ?? {}) as Partial<CardViewerSettings>;
+    const merged: CardViewerSettings = {
+      ...DEFAULT_SETTINGS,
+      ...data,
+      cardFields: {
+        movie: { ...DEFAULT_SETTINGS.cardFields.movie },
+        tv: { ...DEFAULT_SETTINGS.cardFields.tv },
+        book: { ...DEFAULT_SETTINGS.cardFields.book },
+        music: { ...DEFAULT_SETTINGS.cardFields.music },
+      },
+    };
+
+    const savedFields = data.cardFields;
+    if (savedFields && typeof savedFields === "object") {
+      (Object.keys(merged.cardFields) as CardType[]).forEach((type) => {
+        const saved = savedFields[type];
+        if (saved && typeof saved === "object") {
+          merged.cardFields[type] = { ...merged.cardFields[type], ...saved };
+        }
+      });
+    }
+
+    return merged;
+  }
+
+  /**
    * 加载用户设置
    */
   async loadSettings(): Promise<void> {
     try {
       const loadedData = await this.loadData();
-      this.settings = Object.assign({}, DEFAULT_SETTINGS, loadedData);
+      this.settings = this.mergeSettings(loadedData);
     } catch (error) {
       console.warn("CardViewer: Failed to load settings:", error);
       this.settings = { ...DEFAULT_SETTINGS };

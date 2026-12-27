@@ -122,6 +122,10 @@ If card data uses paths relative to an exported content root, configure **Local 
 
 The prefix is only used as a final fallback, and the setting is empty by default, so existing vaults keep their current behavior.
 
+### Field visibility settings
+
+In the plugin settings, the **Card field visibility** section lets you pick which fields are shown for each card type (movie / TV / book / music). Unchecked fields are not rendered at all (no empty row, no leftover gap). Click the **Restart plugin** button at the bottom of the settings tab (or reopen the note) to apply the change. When the setting is missing from an older `data.json`, every field stays visible.
+
 ### Movie-Specific Fields
 
 - `runtime`: Duration (in minutes, can include unit like "122 minutes")
